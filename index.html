@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll Deck</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 600vh;
+            background: #000000;
+            overflow-x: hidden;
+        }
+
+        .viewport {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15%;
+            perspective: 2000px;
+        }
+
+        .deck-container {
+            width: 280px;
+            margin-top: 150px;
+            height: 400px;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .card {
+            position: absolute;
+            width: 280px;
+            height: 400px;
+            transform-style: preserve-3d;
+            z-index: 1;
+        }
+
+        .card.flipping {
+            z-index: 100;
+        }
+
+        .card.revealed {
+            z-index: 10;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            backface-visibility: hidden;
+            box-shadow: 0 3px 6px white;
+        }
+
+        .card-front {
+            background-size: cover;
+            background-position: center;
+        }
+
+        .card-back {
+            background: #360909;
+            transform: rotateY(180deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 6px white;
+        }
+
+        .card-back::before {
+            content: '';
+            width: 80%;
+            height: 80%;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            position: absolute;
+        }
+
+        .card-back::after {
+            content: '';
+            width: 60%;
+            height: 60%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/><circle cx="50" cy="50" r="20" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/><circle cx="50" cy="50" r="10" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/></svg>') center/contain no-repeat;
+            position: absolute;
+        }
+
+        .card.in-deck {
+            transform: translateZ(0) rotateY(180deg);
+        }
+
+        .card.flipping {
+            transform: translateX(0) translateZ(100px) rotateY(0deg);
+        }
+
+        .card.revealed {
+            transform: rotateY(0deg);
+        }
+
+        .card:nth-child(1) .card-front {
+            background-image: url('https://cdn.prod.website-files.com/679185b32f76eb227e8b2d64/690e228d4e47784421489090_e94dfb12e66c3ad5ce888a87139fb6e1.jpg');
+        }
+
+        .card:nth-child(2) .card-front {
+            background-image: url('https://cdn.prod.website-files.com/679185b32f76eb227e8b2d64/68cc3546a30d418181506343_49154acfd6aa76f4bf21b4f4aac6d938.jpg');
+        }
+
+        .card:nth-child(3) .card-front {
+            background-image: url('https://cdn.prod.website-files.com/679185b32f76eb227e8b2d64/690e21bca5a1e6afcad44a90_1661362d69d4f83dbb9635d50fe19695.jpg');
+        }
+
+        .card:nth-child(4) .card-front {
+            background-image: url('https://cdn.prod.website-files.com/679185b32f76eb227e8b2d64/68cc3546430643d66ba5571a_c49ec3146d5ee88438a57615125aeb38.jpg');
+        }
+
+        .card:nth-child(5) .card-front {
+            background-image: url('https://cdn.prod.website-files.com/679185b32f76eb227e8b2d64/68cc34c5e8f1a1601339ac88_78b4d0a1169a170c3d8efda43133bca0.jpg');
+        }
+    </style>
+</head>
+<body>
+    <div class="viewport">
+        <div class="deck-container">
+            <div class="card in-deck">
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back"></div>
+            </div>
+            <div class="card in-deck">
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back"></div>
+            </div>
+            <div class="card in-deck">
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back"></div>
+            </div>
+            <div class="card in-deck">
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back"></div>
+            </div>
+            <div class="card in-deck">
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DeckAnimation {
+            constructor() {
+                this.cards = Array.from(document.querySelectorAll('.card'));
+                this.totalCards = this.cards.length;
+                this.deckSpacing = 15;
+                this.fanSpacing = 120;
+                this.currentStep = 0;
+                this.init();
+            }
+            positionInDeck() {
+                this.cards.forEach((card, index) => {
+                    const offset = index * this.deckSpacing;
+                    card.style.transform = `
+                        translateZ(${offset}px) 
+                        rotateY(180deg)
+                    `;
+                    card.classList.add('in-deck');
+                    card.classList.remove('flipping', 'revealed');
+                });
+            }
+
+            calculateScrollProgress() {
+                const scrollHeight = document.body.scrollHeight - window.innerHeight;
+                const scrolled = window.scrollY;
+                return scrolled / scrollHeight;
+            }
+
+            animateCards(scrollProgress) {
+                const variations = [
+                    { x: -8, y: 5, rotate: -2 },
+                    { x: 12, y: -3, rotate: 3 },
+                    { x: -5, y: 8, rotate: 1 },
+                    { x: 10, y: -5, rotate: -1.5 },
+                    { x: -10, y: 3, rotate: 2.5 }
+                ];
+
+                const cardsPerSection = 1 / (this.totalCards + 1);
+                
+                this.cards.forEach((card, index) => {
+                    const reversedIndex = this.totalCards - 1 - index;
+
+                    const cardStartProgress = reversedIndex * cardsPerSection;
+                    const cardEndProgress = (reversedIndex + 1) * cardsPerSection;
+
+                    let cardProgress = (scrollProgress - cardStartProgress) / cardsPerSection;
+                    cardProgress = Math.max(0, Math.min(1, cardProgress));
+                    
+                    if (cardProgress === 0) {
+                        const offset = index * this.deckSpacing;
+                        card.style.transform = `
+                            translateZ(${offset}px)
+                            rotateY(180deg)
+                        `;
+                        card.style.zIndex = index + 1;
+                    } else if (cardProgress < 1) {
+                        const variation = variations[index];
+                        const baseOffset = -400;
+
+                        const cardsRemaining = this.totalCards - reversedIndex;
+                        const deckHeight = cardsRemaining * this.deckSpacing;
+ 
+                        const minElevation = deckHeight + 100;
+   
+                        const xPos = cardProgress * (baseOffset + variation.x);
+                        const yPos = cardProgress * variation.y - 100 * Math.sin(cardProgress * Math.PI);
+                        const zPos = minElevation + (200 * Math.sin(cardProgress * Math.PI)) + (cardProgress * index * 3);
+                        const rotation = 180 - (cardProgress * 180);
+                        const zRotation = cardProgress * variation.rotate;
+                        const scale = 1 + (0.15 * Math.sin(cardProgress * Math.PI));
+                        
+                        card.style.transform = `
+                            translateX(${xPos}px)
+                            translateY(${yPos}px)
+                            translateZ(${zPos}px)
+                            rotateY(${rotation}deg)
+                            rotateZ(${zRotation}deg)
+                            scale(${scale})
+                        `;
+                        card.style.zIndex = 100;
+                    } else {
+                        const variation = variations[index];
+                        const baseOffset = -400;
+                        const stackOffset = reversedIndex * 3;
+                        
+                        card.style.transform = `
+                            translateX(${baseOffset + variation.x}px)
+                            translateY(${variation.y}px)
+                            translateZ(${stackOffset}px)
+                            rotateY(0deg)
+                            rotateZ(${variation.rotate}deg)
+                        `;
+                        card.style.zIndex = 10 + reversedIndex;
+                    }
+                });
+            }
+
+            handleScroll() {
+                const scrollProgress = this.calculateScrollProgress();
+                this.animateCards(scrollProgress);
+            }
+
+            init() {
+                this.positionInDeck();
+                
+                window.addEventListener('scroll', () => {
+                    requestAnimationFrame(() => this.handleScroll());
+                }, { passive: true });
+
+                window.addEventListener('mousemove', (e) => {
+                    const container = document.querySelector('.deck-container');
+                    const x = (e.clientX / window.innerWidth - 0.5) * 15;
+                    const y = (e.clientY / window.innerHeight - 0.5) * 15;
+                    
+                    container.style.transform = `
+                        rotateY(${x}deg)
+                        rotateX(${-y}deg)
+                    `;
+                }, { passive: true });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new DeckAnimation();
+        });
+    </script>
+</body>
+</html>
